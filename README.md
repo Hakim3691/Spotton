@@ -12,12 +12,12 @@ Spotton by Daemonlogic is an on-device Android app for Binance Spot buy-low / se
 
 | Module | Role |
 | :--- | :--- |
-| `:app` | Compose shell, navigation, workers, foreground service |
-| `:core-domain` | Pure Kotlin models, `BigDecimal` math, slot sizing, slot state machine |
+| `:app` | Compose shell, Session API Key Manager screen, workers, foreground service |
+| `:core-domain` | Pure Kotlin models, `BigDecimal` math, slot sizing, slot state machine, session contract |
 | `:core-data` | Room database and repositories (Phase 3) |
-| `:core-binance` | Binance REST, signing, weight tracking, user data stream (Phase 3) |
+| `:core-binance` | JVM module: OkHttp transport, HMAC signing, session validator (clock sync + account check) |
 | `:core-ml` | ONNX adapter, model manager, `ModelArtifacts` pin, parity gate (Phase 4) |
-| `:core-storage` | Ephemeral session vault and settings store (Phase 2) |
+| `:core-storage` | JVM module: ephemeral `SessionVault` (zeroable `CharArray`) and `SessionController` |
 
 ## Model artifacts
 
@@ -40,15 +40,17 @@ Requires JDK 17 and Android SDK platform 36 with build-tools 36.0.0.
 
 ```bash
 bash tools/ci/check_no_key_persistence.sh
-gradle :core-domain:test :core-ml:test
+gradle :core-domain:test :core-storage:test :core-binance:test :core-ml:test
+gradle :app:testDebugUnitTest          # Robolectric Compose UI tests
 gradle ktlintCheck detekt
-gradle :app:assembleDebug
+gradle :app:assembleDebug :app:lintDebug
 ```
 
-CI (`.github/workflows/ci.yml`) runs the zero-persistence scan, ktlint, detekt, Android Lint and the unit tests on every pull request and push to `main`.
+CI (`.github/workflows/ci.yml`) runs the zero-persistence scan, ktlint, detekt, Android Lint, the JVM unit tests and the Robolectric Compose UI tests on every pull request and push to `main`.
 
-## Phase 1 status
+## Phase status
 
-Done: multi-module skeleton, domain models, `BigDecimal` order math, dynamic slot sizing, pure slot state machine, section 9 defaults, pinned `ModelArtifacts`, dark emerald theme shell, ARM64-only build split, CI stage 1 and unit tests.
+- **Phase 1 done:** multi-module skeleton, domain models, `BigDecimal` order math, dynamic slot sizing, pure slot state machine, section 9 defaults, pinned `ModelArtifacts`, dark emerald theme shell, ARM64-only build split, CI stage 1 and unit tests.
+- **Phase 2 done:** ephemeral in-memory `SessionVault` (zeroable `CharArray`, wiped on lock and after a 30 s background grace window), `SessionController` (validate before unlock), Binance clock sync via `/api/v3/time` with sized `recvWindow`, signed `/api/v3/account` Spot permission check, Session API Key Manager screen with the PRD copy, `FLAG_SECURE`, clipboard paste warning with one-tap clear, Paper Mode note, and Robolectric Compose UI tests.
 
-Next: Phase 2 (ephemeral session vault, Session API Key Manager, `FLAG_SECURE`).
+Next: Phase 3 (Room universe cache, coin funnel, daily and hourly workers).
