@@ -21,7 +21,7 @@ Goal: ship `com.daemonlogic.spotton` (Android, arm64-v8a, Kotlin, Compose, Room,
 | Q3 | Pinned artifact URL, size, SHA-256 | Verified | Mirrored as Spotton Release asset `models-chronos3-mini-onnx-v1`, file `chronos3-mini-c512-h64-int8.onnx`, size `50,081,177` bytes, SHA-256 `6f9f2d01d3b11dea5729c497095fddf32a19dd36cdf6d2cfa1f62a5daa4510df`. Copied into `ModelArtifacts`. |
 | Q4 | Benchmark devices | Open for Phase 7 | One 8 GB+ arm64 device class for release measurements. |
 | Q5 | Binance test environment | Open for Phase 7 | Test key policy is a Phase 7 entry gate. Paper mode is the default. |
-| Q6 | Signing and pipeline secrets | Open for Phase 8 | Keystore and GitHub Secrets are a Phase 8 entry gate. |
+| Q6 | Signing and pipeline secrets | Set up | One permanent release keystore (`keys/spotton-release.jks`, never committed; valid until 2054) is stored in GitHub Actions secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Its certificate SHA-256 is pinned in `config/release-cert.sha256`. |
 
 ### Baseline artifact facts (v1)
 
@@ -108,7 +108,7 @@ Gate 2: PASS. Unlock, wipe and background-zero tests pass. Static persistence ch
 
 ### Phase 3 — Universe, Funnel & Scheduling (week 2–3)
 
-- Room schema for universe cache, symbol rules, slots and ledger.
+- Room schema for universe cache, symbol rules, slots and ledger. Every schema change ships an explicit `Migration` or `@AutoMigration`; `fallbackToDestructiveMigration` is banned and checked in CI (`tools/ci/check_no_destructive_migration.sh`). Schema JSON is exported so migrations are testable.
 - Daily worker: `exchangeInfo` filter (`TRADING`, quote asset, no leveraged tokens, no stablecoin pairs), save `tickSize`, `stepSize`, `minQty`, `minNotional`.
 - 24-month gate (`>= 730` daily candles) and 12-month gates (`return1Y > 0`, `return90D >= -15%`). Latest delta candle only after seed.
 - On-device CPU guard: no scan when battery `< 15%` and not charging, or thermal `SEVERE`+.
@@ -123,7 +123,7 @@ Gate 3: funnel tests with recorded fixtures pass. Worker dry run shows shortlist
 - `tools/export/export_chronos3_onnx.py`: full INT8 and mixed precision (heads in FP32).
 - Parity script over trend, chop and high-wick windows. Compares `q01`, `q99`, `max`, `min` against FP32. Threshold: mean and p95 error `<= minNetEdgeBps / 2`. Fails the build; switches to mixed precision if INT8 fails.
 - Manifest JSON: filename, byte size, SHA-256, model name, parity status.
-- Model manager: atomic `.part` download outside `cacheDir`, size and SHA-256 check, rename on pass, delete on fail, always verify on mount.
+- Model manager: atomic `.part` download into persistent app-private `filesDir/models/chronos` (never `cacheDir`), size and SHA-256 check, rename on pass, delete on fail, always verify SHA-256 on mount. An existing verified file is reused untouched, so app updates download 0 bytes. `ModelStore` in `:core-ml` implements this and is tested.
 - `Chronos3Adapter`: 512-length context, gap rules (interpolate interior, drop leading, carry forward trailing, pad by repeating first value), no caller normalization, non-finite values exclude the symbol, monotonic repair per step, horizon steps `1..64`.
 - Diagnostics: latency, peak RSS, hash status, parity badge, download progress with retry.
 - Qwen3 text encoder stays out of the build.
@@ -161,6 +161,7 @@ Gate 6: Compose UI tests pass, manual TalkBack and font-scale pass, screens revi
 ### Phase 7 — Hardening & Live Validation (week 7–8)
 
 - Instrumented tests on a real arm64 device: latency, peak RSS under 600 MB, thermal skip behavior, battery gate, weight under 60%.
+- **In-place upgrade test (mandatory, also run in Phase 8 before publish):** install release `N`, download the `.onnx` model, populate sample data (paper trade ledger, settings). Then install release `N+1` over it with `adb install -r` (no uninstall) and verify: (a) the install succeeds with no `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, (b) `versionCode` is `N+1` and app data (Room database, ledger, settings) is still present and unchanged, (c) the `.onnx` model keeps the same mtime, size and SHA-256 with no `.part` file, so it is reused immediately and 0 bytes are re-downloaded. Script: `tools/release/verify_inplace_upgrade.sh <apk-N> <apk-N+1>`.
 - Paper mode soak: several days, ledger export inspected for fee math and P&L correctness.
 - Live mode small-capital run with a limited key (spot trade only, no withdrawal): confirm sell/OCO protection survives lock and sleep.
 - Recovery drills: kill the process with an open sell order, unlock, verify reconciliation.
@@ -170,8 +171,9 @@ Gate 7: all NFR measurements recorded, soak and live runs show no capital stuck 
 
 ### Phase 8 — Release Pipeline & Publication (week 8)
 
-- CI stage 1 static and security scan; stage 2 unit, UI and BDD tests; stage 3 export and parity gate; stage 4 build and sign `arm64-v8a` APK/AAB with version injection and encrypted keystore; stage 5 publish on `v*` tag with APK, SHA-256 sums and model manifest.
-- Release checklist: signed artifact, parity status recorded, model manifest pinned, NFR numbers attached, known limits listed.
+- CI stage 1 static and security scan; stage 2 unit, UI and BDD tests; stage 3 export and parity gate; stage 4 build and sign `arm64-v8a` APK/AAB with the permanent release keystore from GitHub Actions secrets (no debug-key fallback); stage 5 publish on `v*` tag with APK, SHA-256 sums and model manifest.
+- Release workflow `.github/workflows/release.yml`: tag must match `versionName` in `version.properties`; the release build fails if signing secrets are missing; `tools/release/verify_release_apk.sh` checks `applicationId`, checks the new `versionCode` is strictly greater than the previous release's `versionCode`, and checks `apksigner verify --print-certs` against `config/release-cert.sha256` before anything is published.
+- Release checklist: signed artifact, versionCode bump verified, certificate fingerprint verified, parity status recorded, model manifest pinned, NFR numbers attached, known limits listed.
 
 Gate 8: tag `v1.0.0` builds through all five stages and publishes.
 
@@ -182,6 +184,16 @@ Gate 8: tag `v1.0.0` builds through all five stages and publishes.
 - **Binance filters (Phase 0/Phase 5):** Parse and enforce real `/api/v3/exchangeInfo` filters: `NOTIONAL`/`MIN_NOTIONAL`, `LOT_SIZE`/`stepSize`, `PRICE_FILTER`/`tickSize`. Sync clock drift with `/api/v3/time` and size `recvWindow` from that offset.
 - **Zero-persistence security (Phase 2):** Session API Key Manager holds keys in ephemeral memory only. Never write keys to disk, database or cloud. `FLAG_SECURE` on the key manager screen. Clear clipboard and in-memory buffers on lock or backgrounding.
 - **Integrity gate (Phase 4):** Never use `length:lastModified` shortcuts to skip verification. Verify SHA-256 directly on every mount and activation.
+
+## 5B. In-Place Update & Release Continuity
+
+Every new release installs strictly as an in-place update over the installed app and keeps all app data, Room caches, trade ledgers and the downloaded Chronos-3 Mini ONNX model.
+
+- **Immutable application identity:** `applicationId = "com.daemonlogic.spotton"` in `app/build.gradle.kts` for every release and build flavor. No suffix is ever added to the release ID. The release gate fails if the APK package name differs.
+- **Monotonic `versionCode`:** `version.properties` is the single source of truth (`versionCode`, `versionName`). `versionCode` is an integer that increases by at least +1 on every release; `versionName` stays SemVer and matches the Git tag (`v<versionName>`). The release gate compares the new APK's `versionCode` with the previous published APK's `versionCode` and fails unless it is strictly greater.
+- **Permanent release signing key:** one RSA-4096 keystore (`keys/spotton-release.jks`, valid until 2054, past 22 October 2033). It is never committed (`.gitignore` blocks `*.jks`, `*.keystore`, `keys/`; CI runs `tools/ci/check_no_signing_keys_committed.sh`). It is stored as GitHub Actions secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, decoded only inside the release job, and deleted afterwards. Release builds never fall back to debug keys: a release task fails if the signing variables are missing. Before publish, `apksigner verify --print-certs` must match the pinned SHA-256 in `config/release-cert.sha256`.
+- **Persistent model and data:** the verified ONNX model lives in app-private `filesDir/models/chronos` through `ModelStore` and `PersistentAppStorage` (never `cacheDir` or `tmp/`). On each mount the existing file is verified by SHA-256 and left untouched when it matches, so an update downloads 0 bytes. A download starts only when the file is missing, is corrupt, or the pinned SHA-256 in `ModelArtifacts` changed. Room databases live in the app-private `databases/` directory. Schema changes use explicit `Migration` / `@AutoMigration`; `fallbackToDestructiveMigration` is banned and checked in CI.
+- **Upgrade QA:** Phase 7 and Phase 8 run `tools/release/verify_inplace_upgrade.sh` on a device or emulator: release N (model downloaded, sample data present) -> `adb install -r` release N+1 -> check (a) no `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, (b) data persists, (c) model mtime/size/SHA-256 unchanged and no `.part` file (0 bytes re-downloaded).
 
 ## 6. Hard Dependencies
 
@@ -206,6 +218,9 @@ Phase 0 spikes ─┬─> Phase 1 skeleton ─┬─> Phase 2 security
 | Model and tails | Python parity gate in CI stage 3, plus manifest hash test |
 | Reconciliation | Tests with recorded `openOrders` and `account` snapshots |
 | NFRs | Device benchmark runs in Phase 7, logged on the diagnostics screen |
+| Release identity | `verify_release_apk.sh`: applicationId, versionCode > previous release, pinned certificate SHA-256 |
+| Updates and model reuse | `ModelStoreTest` (SHA-256 reuse, 0 bytes on match, re-download on change/corruption), `verify_inplace_upgrade.sh` on device |
+| Migrations | `check_no_destructive_migration.sh` in CI; explicit migrations with exported schema JSON |
 
 ## 8. Risks and Mitigations
 
