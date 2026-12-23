@@ -13,6 +13,8 @@ object UniverseWorkScheduler {
     private const val HOURLY_SCAN = "spotton_universe_scan_hourly"
 
     fun schedule(context: Context) {
+        // WorkManager has no thermal constraint; thermal/battery floors are enforced at runtime
+        // by CpuGuard inside each worker. Network + battery-not-low are the OS-level gates.
         val constraints = Constraints
             .Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)

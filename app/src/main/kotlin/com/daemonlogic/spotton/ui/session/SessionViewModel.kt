@@ -13,6 +13,7 @@ import com.daemonlogic.spotton.domain.session.SessionValidationFailure
 import com.daemonlogic.spotton.storage.session.SessionController
 import com.daemonlogic.spotton.storage.session.SessionPhase
 import com.daemonlogic.spotton.storage.session.SessionVault
+import com.daemonlogic.spotton.work.ScanSchedule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +36,11 @@ class SessionViewModel(
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            ScanSchedule.nextScanAtMs.collect { nextScanAtMs ->
+                _state.update { current -> current.copy(nextScanAtMs = nextScanAtMs) }
+            }
+        }
         viewModelScope.launch {
             controller.state.collect { session ->
                 _state.update { current ->

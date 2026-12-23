@@ -4,6 +4,8 @@ import com.daemonlogic.spotton.domain.session.SessionValidator
 import com.daemonlogic.spotton.storage.session.SessionPhase
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 data class SessionUiState(
     val apiKey: String = "",
@@ -17,6 +19,7 @@ data class SessionUiState(
     val paperMode: Boolean = true,
     val paperCapital: BigDecimal = BigDecimal("100.00"),
     val liveCapital: BigDecimal = BigDecimal("100.00"),
+    val nextScanAtMs: Long? = null,
 ) {
     val isLocked: Boolean
         get() = phase == SessionPhase.LOCKED
@@ -42,6 +45,16 @@ data class SessionUiState(
             "PAPER MODE (${formatUsd(activeCapital)})"
         } else {
             "LIVE MODE (${formatUsd(activeCapital)} — ${if (isUnlocked) "SESSION UNLOCKED" else "LOCKED"})"
+        }
+
+    val nextScanText: String
+        get() {
+            val ms = nextScanAtMs ?: return "Next scan: not scheduled"
+            val instant = java.time.Instant.ofEpochMilli(ms)
+            val zoned = instant.atZone(ZoneId.systemDefault())
+            val formatter = DateTimeFormatter.ofPattern("MMM d, HH:mm")
+            val formatted = zoned.format(formatter)
+            return "Next scan: $formatted"
         }
 
     companion object {

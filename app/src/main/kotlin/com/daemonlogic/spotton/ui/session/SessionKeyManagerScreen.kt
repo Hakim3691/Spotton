@@ -99,6 +99,7 @@ fun SessionRoute(viewModel: SessionViewModel = viewModel()) {
     )
 }
 
+@Suppress("LongMethod")
 @Composable
 fun SessionKeyManagerScreen(
     state: SessionUiState,
@@ -131,6 +132,11 @@ fun SessionKeyManagerScreen(
             ) {
                 BrandHeader()
                 StatusBadge(unlocked = state.isUnlocked)
+                Text(
+                    text = state.nextScanText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                )
                 Text(
                     text = SessionUiState.MANDATE,
                     style = MaterialTheme.typography.bodySmall,
