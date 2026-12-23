@@ -154,6 +154,7 @@ Gate 5: BDD tests for the state machine, timeout, sell floor, dust, cooldown, ki
 - Shortlist and Slots tabs with clear empty, loading and error states that name the reason and the next scan time.
 - Settings: capital, mode, and all section 9 parameters.
 - Ledger screen with CSV/JSONL export.
+- Launcher icon and brand mark: master artwork in `assets_src/spotton_icon_master.png` (pre-flight checked for watermarks and borders), legacy `ic_launcher.png` / `ic_launcher_round.png` plus adaptive `ic_launcher_foreground.png` in all five densities, adaptive XML in `mipmap-anydpi-v26` with `#151B22` background, safe-zone foreground and a monochrome themed layer, and the in-app `ic_spotton_mark` vector in the Session Key Manager header. CI check: `tools/ci/check_launcher_icons.py`.
 - Accessibility: 48dp targets, text plus icon in badges, content descriptions for financial figures, font scale to 1.5x, TalkBack labels.
 
 Gate 6: Compose UI tests pass, manual TalkBack and font-scale pass, screens reviewed on device.
@@ -161,7 +162,7 @@ Gate 6: Compose UI tests pass, manual TalkBack and font-scale pass, screens revi
 ### Phase 7 — Hardening & Live Validation (week 7–8)
 
 - Instrumented tests on a real arm64 device: latency, peak RSS under 600 MB, thermal skip behavior, battery gate, weight under 60%.
-- **In-place upgrade test (mandatory, also run in Phase 8 before publish):** install release `N`, download the `.onnx` model, populate sample data (paper trade ledger, settings). Then install release `N+1` over it with `adb install -r` (no uninstall) and verify: (a) the install succeeds with no `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, (b) `versionCode` is `N+1` and app data (Room database, ledger, settings) is still present and unchanged, (c) the `.onnx` model keeps the same mtime, size and SHA-256 with no `.part` file, so it is reused immediately and 0 bytes are re-downloaded. Script: `tools/release/verify_inplace_upgrade.sh <apk-N> <apk-N+1>`.
+- **In-place upgrade test (mandatory, also run in Phase 8 before publish):** install release `N`, download the `.onnx` model, populate sample data (paper trade ledger, settings). Then install release `N+1` over it with `adb install -r` (no uninstall) and verify: (a) both APKs are signed with the same release certificate and the install succeeds with no `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, (b) `versionCode` is `N+1` and app data (Room database under `databases/`, ledger, settings under `files/`) is still present and unchanged, (c) the `.onnx` model keeps the same mtime, size and SHA-256 with no `.part` file, so it is reused immediately and 0 bytes are re-downloaded. Script: `tools/release/verify_inplace_upgrade.sh <apk-N> <apk-N+1>`.
 - Paper mode soak: several days, ledger export inspected for fee math and P&L correctness.
 - Live mode small-capital run with a limited key (spot trade only, no withdrawal): confirm sell/OCO protection survives lock and sleep.
 - Recovery drills: kill the process with an open sell order, unlock, verify reconciliation.
@@ -219,6 +220,7 @@ Phase 0 spikes ─┬─> Phase 1 skeleton ─┬─> Phase 2 security
 | Reconciliation | Tests with recorded `openOrders` and `account` snapshots |
 | NFRs | Device benchmark runs in Phase 7, logged on the diagnostics screen |
 | Release identity | `verify_release_apk.sh`: applicationId, versionCode > previous release, pinned certificate SHA-256 |
+| Launcher icon | `check_launcher_icons.py`: square non-empty mipmaps of the right size in all five densities, adaptive layers, monochrome layer, manifest wiring, unchanged applicationId; Android Lint clean |
 | Updates and model reuse | `ModelStoreTest` (SHA-256 reuse, 0 bytes on match, re-download on change/corruption), `verify_inplace_upgrade.sh` on device |
 | Migrations | `check_no_destructive_migration.sh` in CI; explicit migrations with exported schema JSON |
 

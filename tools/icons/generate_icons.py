@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 try:
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageDraw, ImageFilter
 except ImportError:  # pragma: no cover
     sys.exit("Pillow is required: pip install pillow")
 
@@ -170,9 +170,9 @@ def build_foreground(master: Image.Image, bg: tuple[int, int, int], size: int) -
     return canvas
 
 
-def save_png(image: Image.Image, path: Path) -> None:
-    # 128-color palette keeps each mipmap small (about 1-22 KB) with no visible loss at icon size.
-    quantized = image.quantize(colors=128, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG)
+def save_png(image: Image.Image, path: Path, colors: int = 128) -> None:
+    # Palette PNGs keep each mipmap small with no visible loss at icon size.
+    quantized = image.quantize(colors=colors, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG)
     quantized.save(path, "PNG", optimize=True, compress_level=9)
 
 
@@ -186,10 +186,11 @@ def main() -> None:
         folder = RES / f"mipmap-{density}"
         folder.mkdir(parents=True, exist_ok=True)
         legacy_px = int(LEGACY_DP * factor)
-        save_png(build_legacy(master, legacy_px, round_shape=False), folder / "ic_launcher.png")
-        save_png(build_legacy(master, legacy_px, round_shape=True), folder / "ic_launcher_round.png")
+        legacy_colors = 32 if legacy_px >= 192 else 128
+        save_png(build_legacy(master, legacy_px, round_shape=False), folder / "ic_launcher.png", colors=legacy_colors)
+        save_png(build_legacy(master, legacy_px, round_shape=True), folder / "ic_launcher_round.png", colors=legacy_colors)
         foreground_px = int(ADAPTIVE_DP * factor)
-        save_png(build_foreground(master, bg, foreground_px), folder / "ic_launcher_foreground.png")
+        save_png(build_foreground(master, bg, foreground_px), folder / "ic_launcher_foreground.png", colors=32 if foreground_px >= 324 else 128)
         print(f"mipmap-{density}: legacy {legacy_px}px, foreground {foreground_px}px")
 
     print("ICON BUILD PASSED")
