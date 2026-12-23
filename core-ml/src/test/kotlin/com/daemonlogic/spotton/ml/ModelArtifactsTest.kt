@@ -24,4 +24,12 @@ class ModelArtifactsTest {
     fun `v2 re-export tag is reserved for the full capability artifact`() {
         assertTrue(ModelArtifacts.RELEASE_TAG.endsWith("-v1"))
     }
+
+    @Test
+    fun `persistent relative path is under files storage, never cache or tmp`() {
+        assertEquals("models/chronos/chronos3-mini-c512-h64-int8.onnx", ModelArtifacts.RELATIVE_PATH)
+        assertTrue(ModelArtifacts.RELATIVE_PATH.startsWith("models/"))
+        assertTrue(!ModelArtifacts.RELATIVE_PATH.contains("cache", ignoreCase = true))
+        assertTrue(!ModelArtifacts.RELATIVE_PATH.contains("tmp", ignoreCase = true))
+    }
 }
