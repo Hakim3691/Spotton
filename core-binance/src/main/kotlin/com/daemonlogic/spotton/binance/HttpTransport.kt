@@ -3,6 +3,7 @@ package com.daemonlogic.spotton.binance
 data class HttpResult(
     val code: Int,
     val body: String,
+    val headers: Map<String, String> = emptyMap(),
 )
 
 /**

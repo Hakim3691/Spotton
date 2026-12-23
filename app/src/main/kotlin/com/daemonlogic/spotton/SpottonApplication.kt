@@ -10,11 +10,13 @@ import com.daemonlogic.spotton.binance.BinanceSessionValidator
 import com.daemonlogic.spotton.binance.OkHttpTransport
 import com.daemonlogic.spotton.storage.session.SessionController
 import com.daemonlogic.spotton.storage.session.SessionVault
+import com.daemonlogic.spotton.work.UniverseWorkScheduler
 
 /**
  * Holds the app-wide session controller and wipes keys when the app stays in the background
  * longer than the grace window.
  */
+@Suppress("SwallowedException")
 class SpottonApplication :
     Application(),
     DefaultLifecycleObserver {
@@ -31,6 +33,11 @@ class SpottonApplication :
             validator = BinanceSessionValidator(OkHttpTransport()),
         )
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+        try {
+            UniverseWorkScheduler.schedule(this)
+        } catch (e: Exception) {
+            // WorkManager may be unavailable in some test environments; scheduling is best-effort.
+        }
     }
 
     override fun onStop(owner: LifecycleOwner) {

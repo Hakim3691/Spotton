@@ -10,7 +10,8 @@ class OkHttpTransport(
         val builder = Request.Builder().url(url).get()
         headers.forEach { (name, value) -> builder.header(name, value) }
         client.newCall(builder.build()).execute().use { response ->
-            return HttpResult(code = response.code, body = response.body?.string().orEmpty())
+            val headers = response.headers.names().associateWith { name -> response.headers[name].orEmpty() }
+            return HttpResult(code = response.code, body = response.body?.string().orEmpty(), headers = headers)
         }
     }
 }

@@ -9,6 +9,7 @@ kotlin {
 dependencies {
     implementation(project(":core-domain"))
     implementation(libs.okhttp)
+    implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotlinx.coroutines.core)
