@@ -26,7 +26,9 @@ MODEL_REL="files/models/chronos/chronos3-mini-c512-h64-int8.onnx"
 LAUNCH_WAIT_SECONDS="${LAUNCH_WAIT_SECONDS:-30}"
 MODEL_WAIT_SECONDS="${MODEL_WAIT_SECONDS:-300}"
 SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-AAPT2="${AAPT2:-$(find "$SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -1 || true)/aapt2}"
+BUILD_TOOLS="$(find "$SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -1 || true)"
+AAPT2="${AAPT2:-$BUILD_TOOLS/aapt2}"
+APKSIGNER="${APKSIGNER:-$BUILD_TOOLS/apksigner}"
 
 fail() {
   echo "UPGRADE TEST FAILED: $*" >&2
@@ -37,6 +39,12 @@ version_code() {
   "$AAPT2" dump badging "$1" | grep -m1 '^package:' | sed -E "s/^package:.* versionCode='([0-9]+)'.*/\1/"
 }
 
+signer_sha256() {
+  "$APKSIGNER" verify --print-certs "$1" 2>/dev/null |
+    sed -nE 's/^Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]+).*/\1/p' |
+    head -1 | tr 'A-F' 'a-f'
+}
+
 [ -f "$APK_N" ] || fail "APK not found: $APK_N"
 [ -f "$APK_N1" ] || fail "APK not found: $APK_N1"
 [ "$("$ADB" get-state 2>/dev/null || true)" = "device" ] || fail "no adb device is connected"
@@ -44,6 +52,11 @@ version_code() {
 VC_N="$(version_code "$APK_N")"
 VC_N1="$(version_code "$APK_N1")"
 [ "$VC_N1" -gt "$VC_N" ] || fail "release N+1 versionCode $VC_N1 is not greater than release N versionCode $VC_N"
+CERT_N="$(signer_sha256 "$APK_N")"
+CERT_N1="$(signer_sha256 "$APK_N1")"
+[ -n "$CERT_N" ] && [ -n "$CERT_N1" ] || fail "both APKs must be signed with the release key"
+[ "$CERT_N" = "$CERT_N1" ] || fail "signing certificate changed between releases: $CERT_N vs $CERT_N1"
+echo "Pre-check PASS: versionCode $VC_N -> $VC_N1, same signing certificate $CERT_N"
 
 # Pick the shell mode that can read the app-private data directory.
 if "$ADB" shell "run-as $PKG true" >/dev/null 2>&1; then
