@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-analysis:
+    name: Stage 1 - Static analysis and security scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Zero-persistence credential scan
+        run: bash tools/ci/check_no_key_persistence.sh
+      - name: ktlint
+        run: gradle ktlintCheck
+      - name: detekt
+        run: gradle detekt
+      - name: Android Lint
+        run: gradle :app:lintDebug
+
+  unit-tests:
+    name: Stage 2 - Unit tests (domain and model config)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - run: gradle :core-domain:test :core-ml:test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            core-domain/build/reports/tests/
+            core-ml/build/reports/tests/
