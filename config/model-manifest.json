@@ -1,0 +1,29 @@
+{
+  "artifact": "chronos3-mini-c512-h64-int8.onnx",
+  "sourceModel": "amazon/chronos-3-mini",
+  "sourceUrl": "https://huggingface.co/amazon/chronos-3-mini",
+  "license": "Apache-2.0",
+  "sizeBytes": 50081177,
+  "sha256": "6f9f2d01d3b11dea5729c497095fddf32a19dd36cdf6d2cfa1f62a5daa4510df",
+  "releaseTag": "models-chronos3-mini-onnx-v1",
+  "repoId": "Hakim3691/Spotton",
+  "explicitDownloadUrl": "https://github.com/Hakim3691/Spotton/releases/download/models-chronos3-mini-onnx-v1/chronos3-mini-c512-h64-int8.onnx",
+  "mirroredFrom": "https://github.com/Hakim3691/AlphaPulse/releases/download/models-chronos3-mini-onnx-v1/chronos3-mini-c512-h64-int8.onnx",
+  "exportSettings": {
+    "contextLength": 512,
+    "horizon": 64,
+    "quantization": "INT8",
+    "quantiles": 9,
+    "quantileRange": "0.11-0.91"
+  },
+  "verifiedShape": {
+    "inputs": [{ "name": "context", "shape": [1, 512], "type": "float32" }],
+    "outputs": [{ "name": "quantiles", "shape": [1, 9, 64], "type": "float32" }]
+  },
+  "capability": {
+    "hasNativeMinMax": false,
+    "hasCovariates": false,
+    "tailQuantiles": false,
+    "note": "Baseline v1 has 9 quantiles (0.11-0.91) and no native max/min or covariates. Full-capability re-export (103 quantiles, native max/min, covariates) is planned for tag models-chronos3-mini-onnx-v2 after the Phase 4 tail parity gate."
+  }
+}

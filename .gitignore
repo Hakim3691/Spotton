@@ -1,0 +1,26 @@
+# Model binaries are Release assets only. Never commit them.
+*.onnx
+*.safetensors
+*.onnx.part
+
+# Build output and caches
+.gradle/
+build/
+**/build/
+local.properties
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# IDE
+.idea/
+*.iml
+.kotlin/
+
+# Local artifacts (downloaded, never committed)
+.artifacts/
+artifacts/
+*.log
