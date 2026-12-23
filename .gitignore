@@ -32,3 +32,6 @@ local.properties
 .artifacts/
 artifacts/
 *.log
+
+# Master icon artwork (large binary; build inputs for tools/icons/generate_icons.py)
+assets_src/
