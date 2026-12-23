@@ -10,6 +10,7 @@ import com.daemonlogic.spotton.binance.BinanceSessionValidator
 import com.daemonlogic.spotton.binance.OkHttpTransport
 import com.daemonlogic.spotton.storage.session.SessionController
 import com.daemonlogic.spotton.storage.session.SessionVault
+import com.daemonlogic.spotton.work.ScanSchedule
 import com.daemonlogic.spotton.work.UniverseWorkScheduler
 
 /**
@@ -33,6 +34,7 @@ class SpottonApplication :
             validator = BinanceSessionValidator(OkHttpTransport()),
         )
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+        ScanSchedule.init(this)
         try {
             UniverseWorkScheduler.schedule(this)
         } catch (e: Exception) {

@@ -30,7 +30,7 @@ class UniverseScanWorker(
             isCharging = isCharging(applicationContext),
             thermalStatus = thermalStatus(applicationContext),
         )
-        ScanSchedule.update(outcome.nextScanAtMs)
+        ScanSchedule.update(applicationContext, outcome.nextScanAtMs)
         db.close()
         Result.success(workDataOf("nextScanAtMs" to outcome.nextScanAtMs))
     } catch (e: Exception) {
