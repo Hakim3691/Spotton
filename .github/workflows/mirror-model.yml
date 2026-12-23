@@ -47,6 +47,8 @@ jobs:
           gh release upload "$TAG" "config/model-manifest.json#manifest.json" --repo "$GITHUB_REPOSITORY" --clobber
 
       - name: Verify the published asset
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq '.assets[] | "\(.name) \(.size) \(.digest // "no-digest")"'
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$FILE_NAME"
