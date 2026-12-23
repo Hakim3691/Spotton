@@ -28,9 +28,11 @@ val releaseSigningReady: Boolean =
 
 val releaseTaskRequested = gradle.startParameter.taskNames.any { task ->
     task.contains("Release", ignoreCase = true) &&
-        (task.contains("assemble", ignoreCase = true) ||
-            task.contains("bundle", ignoreCase = true) ||
-            task.contains("package", ignoreCase = true))
+        (
+            task.contains("assemble", ignoreCase = true) ||
+                task.contains("bundle", ignoreCase = true) ||
+                task.contains("package", ignoreCase = true)
+        )
 }
 if (releaseTaskRequested && !releaseSigningReady) {
     throw GradleException(
