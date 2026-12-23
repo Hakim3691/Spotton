@@ -89,17 +89,22 @@ Gate 0: PASS for artifact identity, hash and local inference. On-device run is P
 
 Gate 1: build passes, unit tests for rounding, sizing and the state machine pass, CI stage 1 green.
 
-### Phase 2 — Security & Session (week 1–2, parallel with Phase 1 end)
+### Phase 2 — Security & Session (done)
 
-- `SessionVault` with `CharArray`, zeroing on lock, background grace timeout and process exit.
-- Session API Key Manager screen with exact copy from scenario 1.1.1 and 5.3.1, masked secret, show/hide, clear button, spinner while validating.
-- `FLAG_SECURE` on that screen. Clipboard clear warning after paste.
-- Clock drift check against `GET /api/v3/time`. Signed `GET /api/v3/account` permission check.
-- `android:allowBackup="false"`.
-- CI check that fails on any credential field in Room, SharedPreferences or DataStore.
-- Compose UI tests for locked, unlocked and paper-mode states.
+Status: **complete**.
 
-Gate 2: unlock, wipe and background-zero tests pass. Static persistence check is green.
+- `:core-storage` is now a JVM module. `SessionVault` holds keys in zeroable `CharArray` buffers. It wipes them on lock, on unlock over old keys, in `withCredentials` copies, and after the background grace window (default 30 s).
+- `SessionController` runs validation before unlock. A failed validation never leaves keys in the vault. Validator exceptions map to `NETWORK`.
+- `:core-binance` is now a JVM module. `BinanceSessionValidator` syncs clock via `GET /api/v3/time`, sizes `recvWindow = 5000 + |offset|` (capped at 60 s), signs `GET /api/v3/account` with HMAC SHA-256, and requires `canTrade` plus `SPOT` permission. `BinanceSignature` is checked against the Binance documentation vector.
+- OkHttp is pinned to `4.12.0`. OkHttp 5 pulls `okhttp-android`, which needs compileSdk 37; this project compiles against 36.
+- Session API Key Manager screen uses the exact copy from scenarios 1.1.1 and 5.3.1: header, status pill, mandate, key and secret fields with icons, clear button, show/hide toggle, pill CTA with inline spinner, clipboard paste warning with one-tap clear, and a Paper Mode note with the `$100.00` default.
+- `FLAG_SECURE` is set by `SecureScreen` while the key manager is on screen and cleared when it leaves composition.
+- `SpottonApplication` observes the process lifecycle: background start arms the wipe, a handler wipes at grace expiry, and foreground return cancels it or wipes if grace already passed.
+- `android:allowBackup="false"` was already set in Phase 1.
+- CI keeps the zero-persistence scan. It now also runs `:core-storage:test`, `:core-binance:test` and a separate Robolectric Compose UI test job for `:app:testDebugUnitTest`.
+- Compose UI tests cover locked, filled, validating, unlocked, paper mode, live mode, clipboard warning and failure message states.
+
+Gate 2: PASS. Unlock, wipe and background-zero tests pass. Static persistence check is green. Not verified on a physical device (no device in this environment); that stays a Phase 7 item.
 
 ### Phase 3 — Universe, Funnel & Scheduling (week 2–3)
 
