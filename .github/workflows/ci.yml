@@ -24,6 +24,10 @@ jobs:
           gradle-version: "8.14.3"
       - name: Zero-persistence credential scan
         run: bash tools/ci/check_no_key_persistence.sh
+      - name: Signing key not committed
+        run: bash tools/ci/check_no_signing_keys_committed.sh
+      - name: No destructive Room migration
+        run: bash tools/ci/check_no_destructive_migration.sh
       - name: ktlint
         run: gradle ktlintCheck
       - name: detekt

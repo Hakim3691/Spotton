@@ -3,6 +3,14 @@
 *.safetensors
 *.onnx.part
 
+# Signing keys. Never commit a keystore or its base64 form.
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.b64
+keys/
+
 # Build output and caches
 .gradle/
 build/
