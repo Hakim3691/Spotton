@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark slate launcher background. Solid color so OEM masks never show white gaps. -->
+    <color name="ic_launcher_background">#151B22</color>
+</resources>
