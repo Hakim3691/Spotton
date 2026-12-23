@@ -4,8 +4,8 @@ Spotton by Daemonlogic is an on-device Android app for Binance Spot buy-low / se
 
 - Organization: Daemonlogic
 - Package: `com.daemonlogic.spotton`
-- Spec: `Spotton PRD & TRD (BDD Specification).md` (v1.0)
-- Plan: `PLAN.md`
+- Spec: `Spotton PRD & TRD (BDD Specification).md` v1.0 (kept in the project workspace)
+- Plan: `PLAN.md` (kept in the project workspace)
 - Platform: Android, `arm64-v8a`, Kotlin 2.2.21, Jetpack Compose, Material 3
 
 ## Modules
