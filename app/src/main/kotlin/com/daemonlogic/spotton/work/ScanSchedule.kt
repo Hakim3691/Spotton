@@ -1,7 +1,6 @@
 package com.daemonlogic.spotton.work
 
 import android.content.Context
-import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,22 +12,30 @@ object ScanSchedule {
     private val _nextScanAtMs = MutableStateFlow<Long?>(null)
     val nextScanAtMs: StateFlow<Long?> = _nextScanAtMs.asStateFlow()
 
-    private var prefs: SharedPreferences? = null
-
     /** Loads any persisted value into the flow. Safe to call more than once. */
     fun init(context: Context) {
-        if (prefs != null) return
-        prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val stored = prefs!!.getLong(KEY_NEXT_SCAN_AT_MS, 0L)
+        val stored = context
+            .applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getLong(KEY_NEXT_SCAN_AT_MS, 0L)
         if (stored > 0L) {
             _nextScanAtMs.value = stored
         }
     }
 
+    /** Test-only reset so tests can reinitialize from a clean state. */
+    internal fun resetForTesting() {
+        _nextScanAtMs.value = null
+    }
+
     /** Updates the in-memory flow and persists the value. */
     fun update(context: Context, nextScanAtMs: Long) {
-        init(context)
         _nextScanAtMs.value = nextScanAtMs
-        prefs?.edit()?.putLong(KEY_NEXT_SCAN_AT_MS, nextScanAtMs)?.apply()
+        context
+            .applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putLong(KEY_NEXT_SCAN_AT_MS, nextScanAtMs)
+            .apply()
     }
 }

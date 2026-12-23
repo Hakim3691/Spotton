@@ -162,4 +162,18 @@ class SessionKeyManagerScreenTest {
 
         composeRule.onNodeWithText("Binance rejected the API Key or Secret.").assertIsDisplayed()
     }
+
+    @Test
+    fun `next scan timestamp is rendered when provided`() {
+        show(SessionUiState(nextScanAtMs = 1_700_000_000_000L))
+
+        composeRule.onNodeWithText("Next scan:", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `next scan shows not scheduled when absent`() {
+        show(SessionUiState())
+
+        composeRule.onNodeWithText("Next scan: not scheduled").assertIsDisplayed()
+    }
 }
