@@ -82,5 +82,6 @@ Every release installs as an in-place update over the installed app. `applicatio
 - **Phase 2 done:** ephemeral in-memory `SessionVault` (zeroable `CharArray`, wiped on lock and after a 30 s background grace window), `SessionController` (validate before unlock), Binance clock sync via `/api/v3/time` with sized `recvWindow`, signed `/api/v3/account` Spot permission check, Session API Key Manager screen with the PRD copy, `FLAG_SECURE`, clipboard paste warning with one-tap clear, Paper Mode note, and Robolectric Compose UI tests.
 - **Launcher icon done:** legacy and adaptive launcher icons for all five densities, `#151B22` background, monochrome themed layer, in-app brand mark in the Session header, and the CI launcher icon check. Version bumped to `0.3.0` (versionCode 3).
 - **Update continuity done:** `version.properties` with monotonic `versionCode`, immutable `applicationId`, release signing from GitHub Actions secrets with no debug fallback, pinned certificate fingerprint gate, persistent `ModelStore` with SHA-256 reuse (0 bytes on update), persistent `PersistentAppStorage` paths, destructive-migration guard, and the `verify_inplace_upgrade.sh` QA script.
+- **Phase 3 done:** Room universe cache, coin funnel, daily and hourly workers, scheduling, next-scan timestamp. WeightTracker wired, 180D/30D returns, `isMature24m`. Version bumped to `0.4.0` (versionCode 4).
 
-Next: Phase 3 (Room universe cache, coin funnel, daily and hourly workers).
+Next: Phase 4 (Chronos-3 ML pipeline and parity gate).
