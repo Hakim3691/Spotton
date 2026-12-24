@@ -15,6 +15,7 @@ import kotlin.math.abs
 class BinanceSessionValidator(
     private val transport: HttpTransport,
     private val baseUrl: String = BASE_URL,
+    private val weightTracker: WeightTracker? = null,
     private val localClockMs: () -> Long = System::currentTimeMillis,
 ) : SessionValidator {
     // Transport errors are reported as a NETWORK failure; the exception type is not exposed to callers.
@@ -29,6 +30,7 @@ class BinanceSessionValidator(
         } catch (e: Exception) {
             return SessionValidationResult(ok = false, failure = SessionValidationFailure.NETWORK)
         }
+        weightTracker?.record(timeResult)
         if (timeResult.code != HTTP_OK) {
             return SessionValidationResult(ok = false, failure = SessionValidationFailure.NETWORK)
         }
@@ -51,6 +53,7 @@ class BinanceSessionValidator(
         } catch (e: Exception) {
             return failed(clockOffsetMs, recvWindowMs, SessionValidationFailure.NETWORK)
         }
+        weightTracker?.record(accountResult)
 
         return when {
             accountResult.code == HTTP_UNAUTHORIZED || accountResult.code == HTTP_FORBIDDEN ->

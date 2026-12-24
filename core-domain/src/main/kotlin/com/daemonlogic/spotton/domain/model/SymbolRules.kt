@@ -14,6 +14,7 @@ data class SymbolRules(
     val stepSize: BigDecimal,
     val minQty: BigDecimal,
     val minNotional: BigDecimal,
+    val isMature24m: Boolean = true,
 ) {
     init {
         require(symbol.isNotBlank()) { "symbol must not be blank" }

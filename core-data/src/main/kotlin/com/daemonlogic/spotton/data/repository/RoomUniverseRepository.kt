@@ -36,6 +36,7 @@ class RoomUniverseRepository(
         stepSize = stepSize.toBigDecimal(),
         minQty = minQty.toBigDecimal(),
         minNotional = minNotional.toBigDecimal(),
+        isMature24m = isMature24m,
     )
 
     private fun SymbolRules.toEntity(): SymbolRulesEntity = SymbolRulesEntity(
@@ -45,6 +46,7 @@ class RoomUniverseRepository(
         stepSize = stepSize.toPlainString(),
         minQty = minQty.toPlainString(),
         minNotional = minNotional.toPlainString(),
+        isMature24m = isMature24m,
     )
 
     private fun SymbolHistoryEntity.toDomain(): SymbolHistory = SymbolHistory(

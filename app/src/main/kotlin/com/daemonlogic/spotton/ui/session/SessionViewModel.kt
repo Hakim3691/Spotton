@@ -22,8 +22,9 @@ import kotlinx.coroutines.launch
 
 class SessionViewModel(
     application: Application,
+    controller: SessionController = (application as SpottonApplication).sessionController,
 ) : AndroidViewModel(application) {
-    private val controller: SessionController = (application as SpottonApplication).sessionController
+    private val controller: SessionController = controller
     private val defaults = SpottonSettings()
 
     private val _state = MutableStateFlow(

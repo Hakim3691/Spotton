@@ -11,4 +11,5 @@ data class SymbolRulesEntity(
     val stepSize: String,
     val minQty: String,
     val minNotional: String,
+    val isMature24m: Boolean = true,
 )

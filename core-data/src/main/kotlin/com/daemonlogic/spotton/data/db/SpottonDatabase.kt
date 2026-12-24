@@ -14,7 +14,7 @@ import com.daemonlogic.spotton.data.db.entities.TradeLedgerEntity
         SlotEntity::class,
         TradeLedgerEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class SpottonDatabase : RoomDatabase() {

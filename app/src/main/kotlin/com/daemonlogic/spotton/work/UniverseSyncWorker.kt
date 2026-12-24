@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import com.daemonlogic.spotton.binance.BinanceUniverseClient
 import com.daemonlogic.spotton.binance.OkHttpTransport
 import com.daemonlogic.spotton.binance.UniverseSync
+import com.daemonlogic.spotton.binance.WeightTracker
 import com.daemonlogic.spotton.data.db.SpottonDatabaseProvider
 import com.daemonlogic.spotton.data.repository.RoomUniverseRepository
 import com.daemonlogic.spotton.domain.model.SpottonSettings
@@ -18,7 +19,8 @@ class UniverseSyncWorker(
     override suspend fun doWork(): Result = try {
         val db = SpottonDatabaseProvider.create(applicationContext)
         val repository = RoomUniverseRepository(db.universeDao())
-        val client = BinanceUniverseClient(OkHttpTransport())
+        val weightTracker = WeightTracker()
+        val client = BinanceUniverseClient(OkHttpTransport(), weightTracker)
         val sync = UniverseSync(client, repository, SpottonSettings())
         sync.syncDaily()
         db.close()

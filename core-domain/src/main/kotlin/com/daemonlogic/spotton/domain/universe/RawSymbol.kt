@@ -21,13 +21,14 @@ data class RawSymbol(
         require(status.isNotBlank()) { "status must not be blank" }
     }
 
-    fun toRules(): SymbolRules = SymbolRules(
+    fun toRules(isMature24m: Boolean = true): SymbolRules = SymbolRules(
         symbol = symbol,
         quoteAsset = quoteAsset,
         tickSize = tickSize,
         stepSize = stepSize,
         minQty = minQty,
         minNotional = minNotional,
+        isMature24m = isMature24m,
     )
 }
 

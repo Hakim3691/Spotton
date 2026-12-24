@@ -12,7 +12,14 @@ import java.math.BigDecimal
 class BinanceUniverseClient(
     private val transport: HttpTransport,
     private val baseUrl: String = BASE_URL,
+    private val weightTracker: WeightTracker? = null,
 ) {
+    constructor(
+        transport: HttpTransport,
+        weightTracker: WeightTracker?,
+        baseUrl: String = BASE_URL,
+    ) : this(transport, baseUrl, weightTracker)
+
     /**
      * Fetches GET /api/v3/exchangeInfo and returns the parsed symbol list (unfiltered).
      * Returns null on transport/HTTP failure.
@@ -24,6 +31,7 @@ class BinanceUniverseClient(
         } catch (e: Exception) {
             return null
         }
+        weightTracker?.record(result)
         if (result.code != HTTP_OK) return null
         return parseExchangeInfo(result.body)
     }
@@ -37,6 +45,7 @@ class BinanceUniverseClient(
         } catch (e: Exception) {
             return null
         }
+        weightTracker?.record(result)
         if (result.code != HTTP_OK) return null
         return parseKlineCloses(result.body)
     }

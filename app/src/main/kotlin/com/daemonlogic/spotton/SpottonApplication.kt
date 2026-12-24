@@ -18,21 +18,30 @@ import com.daemonlogic.spotton.work.UniverseWorkScheduler
  * longer than the grace window.
  */
 @Suppress("SwallowedException")
-class SpottonApplication :
+open class SpottonApplication :
     Application(),
+    androidx.work.Configuration.Provider,
     DefaultLifecycleObserver {
+    override val workManagerConfiguration: androidx.work.Configuration =
+        androidx.work.Configuration
+            .Builder()
+            .build()
     lateinit var sessionController: SessionController
         private set
 
     private val backgroundHandler = Handler(Looper.getMainLooper())
     private val backgroundWipeCheck = Runnable { sessionController.recheckBackgroundTimeout() }
 
-    override fun onCreate() {
-        super<Application>.onCreate()
-        sessionController = SessionController(
+    /** Creates the session controller. Override in tests to inject a fake validator. */
+    open fun createSessionController(): SessionController =
+        SessionController(
             vault = SessionVault(),
             validator = BinanceSessionValidator(OkHttpTransport()),
         )
+
+    override fun onCreate() {
+        super<Application>.onCreate()
+        sessionController = createSessionController()
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         ScanSchedule.init(this)
         try {
